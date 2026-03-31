@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel AI - Minimal Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-6">
+
+    <!-- Header -->
+    <header class="flex justify-between items-center mb-6 pb-4 border-b border-slate-700">
+        <h1 class="text-2xl font-bold">🔐 Sentinel AI <span class="text-blue-400">Test</span></h1>
+        <button onclick="openModal()" class="px-4 py-2 bg-yellow-600 hover:bg-yellow-700 rounded-lg flex items-center gap-2">
+            <i class="fa-solid fa-key"></i> API Settings
+        </button>
+    </header>
+
+    <!-- Connection Status -->
+    <div id="status" class="mb-4 p-3 rounded-lg bg-slate-800 border border-slate-600">
+        <span class="text-sm">🔄 Checking backend connection...</span>
+    </div>
+
+    <!-- Main Content -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left: Upload -->
+        <div class="lg:col-span-1 space-y-4">
+            <div class="p-4 bg-slate-800 rounded-lg border border-slate-700">
+                <h3 class="font-semibold mb-3">📁 Upload Data</h3>
+                <input type="file" id="fileInput" accept=".csv,.xlsx" class="hidden" onchange="uploadFile(this)">
+                <button onclick="document.getElementById('fileInput').click()" 
+                        class="w-full py-3 border-2 border-dashed border-slate-600 rounded-lg hover:border-blue-500 hover:bg-slate-700 transition">
+                    <i class="fa-solid fa-cloud-arrow-up mr-2"></i>Click to Upload
+                </button>
+                <div id="uploadStatus" class="mt-3 text-sm text-slate-400"></div>
+            </div>
+
+            <div class="p-4 bg-slate-800 rounded-lg border border-slate-700">
+                <h3 class="font-semibold mb-3">⚡ Quick Test</h3>
+                <button onclick="testConnection()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 rounded mb-2">
+                    🔗 Test Backend Connection
+                </button>
+                <button onclick="sendTestQuery()" class="w-full py-2 bg-green-600 hover:bg-green-700 rounded">
+                    💬 Send Test Query
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: Chat -->
+        <div class="lg:col-span-2 flex flex-col">
+            <div id="chatBox" class="flex-1 p-4 bg-slate-800 rounded-lg border border-slate-700 overflow-y-auto min-h-[400px] space-y-4">
+                <div class="flex gap-3">
+                    <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
+                        <i class="fa-solid fa-robot text-sm"></i>
+                    </div>
+                    <div class="bg-slate-700 p-3 rounded-lg rounded-tl-none max-w-xl">
+                        <p class="text-sm">Welcome! Click "Test Backend Connection" to verify everything is working.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4 flex gap-3">
+                <input type="text" id="userInput" placeholder="Type a message..." 
+                       class="flex-1 px-4 py-3 bg-slate-800 border border-slate-600 rounded-lg focus:outline-none focus:border-blue-500"
+                       onkeypress="if(event.key==='Enter')sendMessage()">
+                <button onclick="sendMessage()" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium">
+                    Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Modal -->
+    <div id="apiModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+        <div class="bg-slate-800 p-6 rounded-xl border border-slate-600 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">🔑 API Configuration</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="password" id="apiKeyInput" placeholder="Enter Gemini API key (AIza...)" 
+                   class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-lg mb-4 focus:outline-none focus:border-blue-500">
+            <button onclick="saveApiKey()" class="w-full py-3 bg-green-600 hover:bg-green-700 rounded-lg font-medium">
+                Save API Key
+            </button>
+            <p id="apiFeedback" class="mt-3 text-sm text-center"></p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let apiKey = localStorage.getItem('sentinel_key') || '';
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkConnection();
+            if (apiKey) document.getElementById('apiKeyInput').value = apiKey;
+        });
+
+        // Check backend connection
+        async function checkConnection() {
+            const status = document.getElementById('status');
+            try {
+                const res = await fetch(`${API_URL}/`, { mode: 'cors' });
+                const data = await res.json();
+                status.innerHTML = `<span class="text-green-400">✅ Backend connected: ${data.message}</span>`;
+                addMessage('ai', `🔗 Connected to backend!`);
+            } catch (err) {
+                status.innerHTML = `<span class="text-red-400">❌ Cannot connect to backend. Is it running on port 8000?</span>`;
+                addMessage('ai', `❌ Connection failed: ${err.message}`);
+            }
+        }
+
+        // Open/close modal
+        function openModal() { document.getElementById('apiModal').classList.remove('hidden'); document.getElementById('apiModal').classList.add('flex'); }
+        function closeModal() { document.getElementById('apiModal').classList.add('hidden'); document.getElementById('apiModal').classList.remove('flex'); }
+
+        // Save API key
+        async function saveApiKey() {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            const feedback = document.getElementById('apiFeedback');
+            
+            if (!key) { feedback.textContent = '⚠️ Please enter a key'; feedback.className = 'mt-3 text-sm text-center text-yellow-400'; return; }
+            
+            try {
+                const res = await fetch(`${API_URL}/set-api-key`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ api_key: key }),
+                    mode: 'cors'
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    apiKey = key;
+                    localStorage.setItem('sentinel_key', key);
+                    feedback.textContent = '✅ Key saved!';
+                    feedback.className = 'mt-3 text-sm text-center text-green-400';
+                    setTimeout(closeModal, 1500);
+                    addMessage('system', `🔑 API key configured`);
+                } else {
+                    feedback.textContent = `❌ ${data.detail}`;
+                    feedback.className = 'mt-3 text-sm text-center text-red-400';
+                }
+            } catch (err) {
+                feedback.textContent = `❌ ${err.message}`;
+                feedback.className = 'mt-3 text-sm text-center text-red-400';
+            }
+        }
+
+        // Upload file
+        async function uploadFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const status = document.getElementById('uploadStatus');
+            status.textContent = `📤 Uploading ${file.name}...`;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const res = await fetch(`${API_URL}/upload`, {
+                    method: 'POST',
+                    body: formData,
+                    mode: 'cors'
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    status.textContent = `✅ ${data.filename} (${data.row_count} rows)`;
+                    status.className = 'mt-3 text-sm text-green-400';
+                    addMessage('system', `📁 Loaded: ${data.filename}`);
+                } else {
+                    status.textContent = `❌ ${data.detail}`;
+                    status.className = 'mt-3 text-sm text-red-400';
+                }
+            } catch (err) {
+                status.textContent = `❌ ${err.message}`;
+                status.className = 'mt-3 text-sm text-red-400';
+            }
+        }
+
+        // Send message
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            addMessage('user', message);
+            input.value = '';
+            
+            if (!apiKey) {
+                addMessage('ai', '⚠️ Please configure your API key first (click 🔑 API Settings)');
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message, api_key: apiKey }),
+                    mode: 'cors'
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    addMessage('ai', data.response);
+                    if (data.debug) console.log('Debug:', data.debug);
+                } else {
+                    addMessage('ai', `❌ Error: ${data.detail}`);
+                }
+            } catch (err) {
+                addMessage('ai', `❌ Connection error: ${err.message}`);
+            }
+        }
+
+        // Test functions
+        async function testConnection() {
+            addMessage('user', '🔗 Testing backend connection...');
+            await checkConnection();
+        }
+
+        async function sendTestQuery() {
+            document.getElementById('userInput').value = 'What data have I uploaded?';
+            sendMessage();
+        }
+
+        // Add message to chat
+        function addMessage(role, text) {
+            const chat = document.getElementById('chatBox');
+            const div = document.createElement('div');
+            div.className = `flex gap-3 ${role === 'user' ? 'flex-row-reverse' : ''}`;
+            
+            const avatar = role === 'user' 
+                ? '<div class="w-8 h-8 rounded-full bg-slate-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-user text-sm"></i></div>'
+                : '<div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-robot text-sm"></i></div>';
+            
+            const bubble = role === 'user'
+                ? 'bg-blue-600 text-white rounded-tr-none'
+                : role === 'system'
+                ? 'bg-slate-700/50 text-slate-300 border border-slate-600'
+                : 'bg-slate-700 text-white rounded-tl-none';
+            
+            div.innerHTML = `
+                ${avatar}
+                <div class="${bubble} p-3 rounded-lg max-w-xl text-sm whitespace-pre-wrap">${text}</div>
+            `;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Install Dependencies",
+      "type": "shell",
+      "command": "pip",
+      "args": ["install", "-r", "backend/requirements.txt"],
+      "problemMatcher": [],
+      "group": "build"
+    },
+    {
+      "label": "Start Backend Server",
+      "type": "shell",
+      "command": "uvicorn",
+      "args": [
+        "backend.main:app",
+        "--host", "0.0.0.0",
+        "--port", "8000",
+        "--reload"
+      ],
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      }
+    },
+    {
+      "label": "Open Frontend in Browser",
+      "type": "shell",
+      "command": "start",
+      "args": ["${workspaceFolder}/frontend/index.html"],
+      "windows": {
+        "command": "cmd",
+        "args": ["/c", "start", "${workspaceFolder}/frontend/index.html"]
+      },
+      "linux": {
+        "command": "xdg-open",
+        "args": ["${workspaceFolder}/frontend/index.html"]
+      },
+      "osx": {
+        "command": "open",
+        "args": ["${workspaceFolder}/frontend/index.html"]
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run Full Project",
+      "dependsOn": ["Start Backend Server", "Open Frontend in Browser"],
+      "dependsOrder": "parallel",
+      "group": "build"
+    }
+  ]
+}

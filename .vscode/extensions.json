@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ms-vscode.live-server",
+    "esbenp.prettier-vscode",
+    "GitHub.copilot",
+    "oderwat.indent-rainbow",
+    "formulahendry.auto-rename-tag"
+  ]
+}
